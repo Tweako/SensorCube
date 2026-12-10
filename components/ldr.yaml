@@ -3,7 +3,9 @@
 substitutions:
   # LDR configuration settings
   ldr_pin: "GPIO0"
-  ldr_update_interval: "30s"
+  ldr_update_interval: "10s"   # Sample interval; ldr_lux_now follows every sample (LED night mode)
+  ldr_window_size: "15"        # Smoothing window: 15 x 10 s = 2.5 min average
+  ldr_send_every: "9"          # Publish every 9 samples (90 s) to keep Home Assistant traffic low
   ldr_attenuation: "auto"  # ADC attenuation (auto, 0db, 2.5db, 6db, 12db); 0db only measures up to ~0.75V
   
   # Calibration settings for lux conversion
@@ -11,6 +13,13 @@ substitutions:
   ldr_bright_voltage: "3.3"    # Voltage in bright light (V)
   ldr_max_lux: "2000"          # Maximum lux value
   ldr_gamma: "0.7"             # Gamma correction for responsiveness
+
+globals:
+  # Latest unsmoothed lux value. "Light Level" lags (moving average); the LED night mode
+  # uses this to switch the ring back on as soon as the light goes on.
+  - id: ldr_lux_now
+    type: float
+    initial_value: "NAN"
 
 sensor:
   - platform: adc
@@ -44,12 +53,13 @@ sensor:
           
           // Debug logging
           ESP_LOGD("ldr", "Voltage: %.3fV, Normalized: %.3f, Lux: %.0f", voltage, normalized, lux);
-          
+
+          id(ldr_lux_now) = lux;
           return lux;
       # Smoothing filter
       - sliding_window_moving_average:
-          window_size: 5
-          send_every: 3
+          window_size: ${ldr_window_size}
+          send_every: ${ldr_send_every}
       # Sanity check
       - lambda: |-
           if (x < 0) return 0;

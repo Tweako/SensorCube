@@ -1,7 +1,7 @@
 # LED Air Quality component
 # Drives the LED ring from the eCO2 level (colour) and ambient light (brightness).
-# Requires: ens160_eco2 (ens160.yaml; another sensor via led_aq_co2_sensor), illuminance (ldr.yaml),
-# ld2450_presence (ld2450.yaml), led_ring + "No WiFi Indicator" / "Presence Tracker" effects (ledring.yaml)
+# Requires: ens160_eco2 (ens160.yaml; another sensor via led_aq_co2_sensor), illuminance and
+# ldr_lux_now (ldr.yaml), ld2450_presence (ld2450.yaml), led_ring + "No WiFi Indicator" / "Presence Tracker" effects (ledring.yaml)
 #
 # States:
 #   eCO2 thresholds    -> blue / green / yellow / orange / red (steady, no blinking)
@@ -233,15 +233,21 @@ script:
             id(led_last_presence_ms) = now;
           }
 
-          // Night mode: dark (with hysteresis) or nobody present for a while
+          // Night mode: dark (with hysteresis) or nobody present for a while.
+          // "Light Level" is a 2.5 min average, so it lags minutes behind a light being
+          // switched on. Leave dark mode on the latest sample (ldr_lux_now) as well, so the
+          // ring comes on within one LDR sample. Only go dark when both readings are below
+          // the threshold, so the ring doesn't flip back while the average catches up.
           static bool dark = false;
           float lux = id(illuminance).state;
+          float lux_now = id(ldr_lux_now);
           float night_lux = id(led_night_lux_threshold).state;
+          float light_lux = night_lux + ${led_night_lux_hysteresis};
           if (isnan(lux) || night_lux <= 0) {
             dark = false;
-          } else if (dark && lux > night_lux + ${led_night_lux_hysteresis}) {
+          } else if (dark && (lux > light_lux || (!isnan(lux_now) && lux_now > light_lux))) {
             dark = false;
-          } else if (!dark && lux < night_lux) {
+          } else if (!dark && lux < night_lux && (isnan(lux_now) || lux_now < night_lux)) {
             dark = true;
           }
           float timeout_min = id(led_no_presence_timeout).state;
