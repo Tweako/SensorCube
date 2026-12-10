@@ -80,6 +80,8 @@ De helderheid past zich aan het omgevingslicht aan (5–50%). Met de schakelaar
 zodat je de LED ring zelf kunt bedienen. Alle kleurgrenzen en de helderheid zijn in Home Assistant
 aan te passen. Met **LED Night Mode** gaat de ring uit als het donker is (standaard < 5 lx)
 of als er 15 minuten niemand aanwezig is; zodra er weer iemand binnenkomt gaat hij weer aan.
+Gaat het licht aan, dan reageert de ring binnen ongeveer 10 seconden. De ring kijkt daarvoor naar de
+laatste meting van de lichtsensor, niet naar het gemiddelde dat Home Assistant te zien krijgt.
 Met **LED Presence Tracker** wijst een wit lichtje op de ring naar iedereen die de radar ziet (maximaal 3 personen)
 en beweegt mee. Zonder WiFi gaat de WiFi-waarschuwing voor.
 

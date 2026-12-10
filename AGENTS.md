@@ -119,7 +119,7 @@ Check these before removing or renaming IDs or packages:
 - `network.yaml`'s `uptime_timestamp` ("Online since") is updated from the `on_time_sync` of both `time_homeassistant` and `time_sntp`, and computed once per boot.
 - `ledring.yaml` needs the root substitution `num_leds`.
 - `sensorcube-base.yaml` needs root substitutions `friendly_name`, `log_level`, `logger_baud_rate`.
-- `led-air-quality.yaml` also needs `ld2450_presence` (ld2450) for night mode.
+- `led-air-quality.yaml` also needs `ld2450_presence` (ld2450) and the `ldr_lux_now` global (ldr, latest unsmoothed lux) for night mode.
 - `ens160.yaml`'s "Ventilation Needed" uses `ens160_eco2` and the `ventilation_threshold` number from the same file.
 - `led-air-quality.yaml` needs the `led_presence_tracker` switch (same file) and the "Presence Tracker" effect; that effect in `ledring.yaml` needs `ld2450_target1_angle`/`ld2450_target2_angle`/`ld2450_target3_angle` (ld2450).
 - `comfort.yaml` needs `dht22_temperature`, `dht22_humidity` (dht22) and `ens160_eco2` (ens160).
@@ -139,6 +139,7 @@ Check these before removing or renaming IDs or packages:
 - The `led_aq_enabled` switch ("LED Air Quality Indicator", restored, default on) turns the automation off and switches the ring off. After that the ring is fully under manual control.
 - eCO2 thresholds and min/max brightness are template `number` entities ("LED Threshold …", "LED Brightness Min/Max", category config, restored); the substitutions are only their initial values. Changing one forces a refresh.
 - Night mode ("LED Night Mode" switch, default on): ring off when illuminance < "LED Night Light Level" (back on above it + `led_night_lux_hysteresis`), or when `ld2450_presence` has been off for "LED Off Without Presence" minutes (0 = disabled). The LED ring does not measurably affect the LDR reading (tested).
+  - "Light Level" is a moving average (window 15 × 10 s, published every 90 s), so it lags minutes behind a light being switched on; with only that reading the ring stayed off for 1.5–4 minutes after someone walked in and switched the light on. Night mode therefore also reads `ldr_lux_now` (the latest sample, set in the lux conversion filter of `ldr.yaml`): it leaves dark mode when either reading is above the "back on" level, and only goes dark when both are below the threshold (so the ring doesn't flip back while the average catches up).
 - On boot `ledring.yaml` shows a blue "Scan" effect; the interval has a `startup_delay` (10 s), and its first run always applies the state. Don't call `led_aq_update` from the switch's `on_turn_on`: that also fires on restore during setup, before `on_boot`.
 - Presence tracker ("LED Presence Tracker" switch, default on): for every air quality level while online, the "Presence Tracker" effect shows the air quality colour plus a white light pointing at each LD2450 target (LED = `ledring_front_led` + `ledring_direction` × angle × num_leds / 360, smoothed). The ring's start/end is at the back of the cube, so the front is LED 6. The No WiFi indicator takes priority. Verified live: the light follows the person.
 - Note: eCO2 (window 10, send every 5 × 60 s) and DHT22 temperature (send every 5 × 60 s) publish roughly every 5 minutes.
